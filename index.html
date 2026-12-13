@@ -39,6 +39,18 @@
       overflow: hidden;
     }
 
+    /* Desktop: fill the whole browser window (16:9, scaled to fit - no 1366x768 cap) */
+    @media (pointer: fine) and (min-height: 521px) {
+      #game-container {
+        width: min(100vw, calc(100vh * 16 / 9));
+        height: min(100vh, calc(100vw * 9 / 16));
+        max-width: none;
+        max-height: none;
+      }
+      #top-hud, #bottom-hud { zoom: var(--ui-scale, 1); }
+    }
+    @media (pointer: coarse) { #fs-btn { display: none; } }
+
     canvas {
       display: block;
       width: 100%;
@@ -551,6 +563,7 @@
         <button id="quiet-btn" class="hud-btn" title="Quiet running (hold Shift): slower, saves battery, harder to hear">🤫</button>
         <button id="mute-btn" class="hud-btn">🔊</button>
         <button id="pause-btn" class="hud-btn">⏸️</button>
+        <button id="fs-btn" class="hud-btn" title="Fullscreen (F)">⛶</button>
       </div>
     </div>
 
@@ -591,6 +604,7 @@
         <div>📡 <b>Sonar Beam</b>: a narrow, long-range pulse that follows your crosshair. Reefs, mines and subs it sweeps over are revealed (plus a small all-round pickup right around the hull). It pings automatically every 2s; press <b>E</b> (or the AUTO button) to switch auto-pings off and use <b>Q / Space</b> to ping by hand. A ping is loud: enemies within 60% of its range hear you (red ring). Sonar upgrades are capped (3 of each) and trade range against beam width.</div>
         <div>🎯 <b>Combo &amp; Perfect</b>: kills within 8s chain up to x3; a full-charge (80%+) core hit is a PERFECT shot (+25% damage, bonus score).</div>
         <div>🌊 <b>Pressure</b>: the right-hand gauge shows your depth. Below the <b>200m crush depth</b> the hull takes damage after a short grace period - surface to recover. Pressure Hull cards raise the limit by 30m.</div>
+        <div><span class="kbd">F</span> Fullscreen (or the ⛶ button)</div>
         <div>🧭 <b>Skills</b>: <span class="kbd">Z</span> decoy noisemaker, <span class="kbd">X</span> emergency surface, <span class="kbd">C</span> flank speed (cooldowns sit above the weapon slots). The faint arrows around your sub are passive hydrophone bearings of enemies you cannot see yet.</div>
         <div>💣 <b>Depth Charges</b>: destroyers drop barrages on your last detected position - change depth and course after a ping! When you surface they open fire with deck guns instead (slow arcing shells, low damage).</div>
         <div>🔫 <b>Deck AA Gun</b>: Surfacing exposes you to ships/aircraft and fires AA rounds at the crosshair - only effective against ships and aircraft; rounds cannot reach submerged subs.</div>
@@ -1867,6 +1881,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit5') selectFlakGun();
   if (e.code === 'KeyQ' || e.code === 'Space') triggerPlayerSonar();
   if (e.code === 'KeyE') toggleAutoSonar();
+  if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyZ') useSkill('decoy');
   if (e.code === 'KeyX') useSkill('surface');
   if (e.code === 'KeyC') useSkill('flank');
@@ -4660,6 +4675,22 @@ function drawNavalBase(x, isStart) {
   }
   ctx.restore();
 }
+
+// Desktop: scale the HUD with the window so it keeps its proportions on big monitors
+function fitHud() {
+  const c = document.getElementById('game-container');
+  const desktop = matchMedia('(pointer: fine) and (min-height: 521px)').matches;
+  const k = desktop ? Math.max(1, Math.min(2.2, c.clientWidth / 1366)) : 1;
+  document.documentElement.style.setProperty('--ui-scale', k.toFixed(3));
+}
+window.addEventListener('resize', fitHud);
+fitHud();
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+}
+document.getElementById('fs-btn').addEventListener('click', (e) => { toggleFullscreen(); e.currentTarget.blur(); });
 
 // Fixed-timestep loop: the simulation always runs at 60 ticks/s, whatever the display refresh rate
 const TICK_MS = 1000 / 60;
